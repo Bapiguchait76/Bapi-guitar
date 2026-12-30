@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab Player</title>
+<style>
+:root{--bg:#f3f6f5;--ink:#14201f;--sheet:#fff;--accent:#0f6e68}
+@media (prefers-color-scheme:dark){:root{--bg:#101a19;--ink:#e6f0ee;--accent:#4fc3b9;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2000;background:var(--bg);padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:3px solid var(--accent)}
+h1{font-size:1.2rem;margin:0;width:100%}
+button{font:inherit;padding:8px 18px;border:0;border-radius:6px;background:var(--accent);color:var(--bg)}
+button:disabled{opacity:.4}
+/* tab সবসময় সাদা কাগজে, যাতে পড়া যায় */
+#tab{background:#fff;color:#000;min-height:60vh}
+.at-cursor-bar{background:rgba(15,110,104,.12)}
+.at-cursor-beat{background:#0f6e68;width:3px}
+.at-highlight *{fill:#0f6e68;stroke:#0f6e68}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tab Player</h1>
+  <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx" aria-label="Guitar Pro ফাইল বেছে নিন">
+  <button id="play" disabled>বাজান</button>
+  <button id="stop" disabled>থামান</button>
+  <label>গতি <input type="range" id="speed" min="0.5" max="1.5" step="0.1" value="1"></label>
+  <span id="status" role="status">sound লোড হচ্ছে…</span>
+</header>
+<main id="tab"></main>
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.3.2/dist/alphaTab.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+if (!window.alphaTab) {
+  $('status').textContent = 'library লোড হয়নি। ইন্টারনেট দেখে page reload করুন।';
+} else {
+  const cdn = 'https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.3.2/dist/';
+  const api = new alphaTab.AlphaTabApi($('tab'), {
+    core: { fontDirectory: cdn + 'font/' },
+    player: { enablePlayer: true, soundFont: cdn + 'soundfont/sonivox.sf2', scrollElement: document.documentElement, scrollOffsetY: -150 }
+  });
+  api.playerReady.on(() => {
+    $('play').disabled = $('stop').disabled = false;
+    $('status').textContent = 'তৈরি';
+  });
+  api.playerStateChanged.on(e => $('play').textContent = e.state === 1 ? 'বিরতি' : 'বাজান');
+  api.error.on(() => $('status').textContent = 'ফাইলটি খোলা যায়নি। অন্য Guitar Pro ফাইল দিন।');
+  $('play').onclick = () => api.playPause();
+  $('stop').onclick = () => api.stop();
+  $('speed').oninput = e => api.playbackSpeed = Number(e.target.value);
+  $('file').onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    api.stop();
+    api.load(await f.arrayBuffer(), [0]);
+  };
+  // শুরুতে পরীক্ষার জন্য একটা ছোট অনুশীলন
+  api.tex('\\title "Practice" \\tempo 90 . :8 0.6 3.6 0.5 2.5 0.4 2.4 0.3 2.3 | 0.2 3.2 0.1 3.1 0.1 3.2 0.2 2.3');
+}
+</script>
+</body>
+</html>
